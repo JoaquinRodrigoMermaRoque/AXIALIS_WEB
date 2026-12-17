@@ -1,0 +1,15 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const menu=$('menu'),nav=$('navigation');
+menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
+nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}));
+if($('year')) $('year').textContent=new Date().getFullYear();
+document.querySelectorAll('img').forEach(img=>{const fallback=()=>{if(img.classList.contains('logo')||img.closest('footer')){const name=document.createElement('strong');name.className='brand-fallback';name.textContent='AXIALIS';img.replaceWith(name);}else img.hidden=true;};img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();});
+const form=$('quote-form');
+if(form){
+const service=$('servicio'),tipo=$('tipo-cliente'),ruc=$('ruc'),kw=$('kw'),unknown=$('desconocida');
+function sync(){const rental=service.value.startsWith('Alquiler');document.querySelectorAll('.rental').forEach(el=>{el.hidden=!rental;el.querySelectorAll('input,select').forEach(i=>i.disabled=!rental);});$('modalidad').required=rental;$('tiempo').required=rental;kw.disabled=!rental||unknown.checked;if(unknown.checked)kw.value='';const hasRuc=tipo.value==='RUC10'||tipo.value==='RUC20';$('ruc-wrap').hidden=!hasRuc;ruc.disabled=!hasRuc;ruc.required=hasRuc;ruc.pattern=tipo.value==='RUC20'?'20[0-9]{9}':'10[0-9]{9}';ruc.title='Ingresa 11 dígitos con el prefijo correspondiente.';}
+[service,tipo,unknown].forEach(el=>el.addEventListener('change',sync));sync();
+document.querySelectorAll('.service').forEach(a=>a.addEventListener('click',()=>{service.value=a.dataset.service;sync();}));
+form.addEventListener('submit',async e=>{e.preventDefault();if(!form.reportValidity())return;const status=$('form-status'),button=form.querySelector('[type=submit]');if(button.disabled)return;if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)){status.textContent='Vista local: publica en Netlify y activa Forms para recibir solicitudes.';return;}if(!$('codigo').value){const year=new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'America/Lima'}).format(new Date());const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);$('codigo').value='AX-'+year+'-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();}button.disabled=true;status.textContent='Enviando solicitud…';try{const res=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});if(!res.ok)throw Error('No se recibió confirmación');const code=$('codigo').value;form.reset();$('codigo').value='';sync();status.textContent='Solicitud enviada. Código de referencia: '+code+'. AXIALIS evaluará tu requerimiento.';}catch(err){status.textContent='No se pudo confirmar el envío. Intenta nuevamente o comunícate por WhatsApp.';}finally{button.disabled=false;}});
+}
